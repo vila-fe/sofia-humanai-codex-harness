@@ -867,12 +867,22 @@ class AgenticLoopWithMemory:
         _run_sync(self.async_loop.finalize_session(success_flag, total_cost_usd, avg_latency_ms))
 
 
+def _supabase_key_from_env(env: Mapping[str, str]) -> Optional[str]:
+    """Prefer the new secret key; the legacy service_role key is only a fallback."""
+    return (
+        env.get("SUPABASE_SECRET_KEY")
+        or env.get("SUPABASE_KEY")
+        or env.get("SUPABASE_SERVICE_ROLE_KEY")
+        or None
+    )
+
+
 def _start_session_from_env() -> None:
-    """Create a session from SUPABASE_URL/SUPABASE_KEY environment variables."""
+    """Create a session from SUPABASE_URL/SUPABASE_SECRET_KEY environment variables."""
     import sys
 
     supabase_url = os.environ.get("SUPABASE_URL")
-    supabase_key = os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    supabase_key = _supabase_key_from_env(os.environ)
     project_id = os.environ.get("PROJECT_ID")
     task_signature = os.environ.get("TASK_SIGNATURE")
     model_used = os.environ.get("MODEL_USED")
@@ -881,7 +891,7 @@ def _start_session_from_env() -> None:
         name
         for name, value in [
             ("SUPABASE_URL", supabase_url),
-            ("SUPABASE_KEY (o SUPABASE_SERVICE_ROLE_KEY)", supabase_key),
+            ("SUPABASE_SECRET_KEY (o SUPABASE_KEY)", supabase_key),
             ("PROJECT_ID", project_id),
             ("TASK_SIGNATURE", task_signature),
         ]

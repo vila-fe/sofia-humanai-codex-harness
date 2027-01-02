@@ -19,6 +19,7 @@ from persistent_memory import (
     PersistentMemory,
     SessionCheckpointStore,
     StepPersistenceError,
+    _supabase_key_from_env,
 )
 
 
@@ -286,6 +287,17 @@ class CheckpointTests(unittest.TestCase):
 
             self.assertEqual(store.load(), checkpoint)
             self.assertEqual(list(Path(directory).glob(".*.tmp")), [])
+
+
+class SupabaseKeySelectionTests(unittest.TestCase):
+    def test_new_secret_key_wins_and_legacy_key_is_only_a_fallback(self) -> None:
+        env = {"SUPABASE_SERVICE_ROLE_KEY": "legacy"}
+        self.assertEqual(_supabase_key_from_env(env), "legacy")
+        env["SUPABASE_KEY"] = "generic"
+        self.assertEqual(_supabase_key_from_env(env), "generic")
+        env["SUPABASE_SECRET_KEY"] = "sb_secret_x"
+        self.assertEqual(_supabase_key_from_env(env), "sb_secret_x")
+        self.assertIsNone(_supabase_key_from_env({}))
 
 
 class SyncCompatibilityTests(unittest.TestCase):
